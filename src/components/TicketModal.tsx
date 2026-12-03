@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, CheckCircle, ShieldCheck, User, Mail } from 'lucide-react';
+import { X, CheckCircle, ShieldCheck, User, Mail, Minus, Plus } from 'lucide-react';
 import eventDetails from '../data/eventDetails.json';
 import galaData from '../data/gala.json';
 
@@ -13,6 +13,7 @@ export const TicketModal: React.FC<TicketModalProps> = ({ isOpen, selectedTierId
   const [userSelectedTier, setUserSelectedTier] = useState<string | null>(null);
   const [prevSelectedTierId, setPrevSelectedTierId] = useState(selectedTierId);
   const [guestCount, setGuestCount] = useState<number>(1);
+  const [guestInput, setGuestInput] = useState<string>('1');
   const [formData, setFormData] = useState({ name: '', email: '', dietary: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -53,9 +54,16 @@ export const TicketModal: React.FC<TicketModalProps> = ({ isOpen, selectedTierId
     }, 700);
   };
 
+  const updateGuestCount = (next: number) => {
+    const clamped = Math.min(50, Math.max(1, next));
+    setGuestCount(clamped);
+    setGuestInput(String(clamped));
+  };
+
   const handleResetAndClose = () => {
     setIsSuccess(false);
     setUserSelectedTier(null);
+    updateGuestCount(1);
     setFormData({ name: '', email: '', dietary: '' });
     onClose();
   };
@@ -149,24 +157,67 @@ export const TicketModal: React.FC<TicketModalProps> = ({ isOpen, selectedTierId
 
             {/* Guest Count */}
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gallery-muted mb-2">
+              <label
+                htmlFor="guest-count-input"
+                className="block text-xs font-semibold uppercase tracking-wider text-gallery-muted mb-2"
+              >
                 Number of Guests
               </label>
-              <div className="flex items-center gap-2">
-                {[1, 2, 4, 8].map((num) => (
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <div className="flex items-center border border-gallery-border bg-gallery-bg rounded overflow-hidden">
                   <button
                     type="button"
-                    key={num}
-                    onClick={() => setGuestCount(num)}
-                    className={`flex-1 py-1.5 rounded text-xs font-medium border transition-all ${
-                      guestCount === num
-                        ? 'border-gallery-primary bg-gallery-primary text-white font-bold'
-                        : 'border-gallery-border bg-gallery-bg text-gallery-text hover:border-gallery-primary'
-                    }`}
+                    onClick={() => updateGuestCount(guestCount - 1)}
+                    disabled={guestCount <= 1}
+                    aria-label="Decrease number of guests"
+                    className="px-2.5 py-1.5 text-gallery-text hover:bg-gallery-card disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
-                    {num}
+                    <Minus size={14} />
                   </button>
-                ))}
+                  <input
+                    id="guest-count-input"
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={guestInput}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setGuestInput(raw);
+                      const parsed = parseInt(raw, 10);
+                      if (!Number.isNaN(parsed) && parsed >= 1) {
+                        setGuestCount(Math.min(50, parsed));
+                      }
+                    }}
+                    onBlur={() => setGuestInput(String(guestCount))}
+                    className="w-12 py-1.5 text-center text-xs font-bold bg-transparent text-gallery-text focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => updateGuestCount(guestCount + 1)}
+                    disabled={guestCount >= 50}
+                    aria-label="Increase number of guests"
+                    className="px-2.5 py-1.5 text-gallery-text hover:bg-gallery-card disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+
+                <div className="flex flex-1 items-center gap-1.5">
+                  {[1, 2, 4, 8].map((num) => (
+                    <button
+                      type="button"
+                      key={num}
+                      onClick={() => updateGuestCount(num)}
+                      className={`flex-1 py-1.5 rounded text-xs font-medium border transition-all cursor-pointer ${
+                        guestCount === num
+                          ? 'border-gallery-primary bg-gallery-primary text-white font-bold'
+                          : 'border-gallery-border bg-gallery-bg text-gallery-text hover:border-gallery-primary'
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
